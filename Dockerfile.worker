@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1.4
+FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+# Set working directory
+WORKDIR /app
+
+# Copy dependency files
+COPY pyproject.toml uv.lock ./
+
+# Install dependencies
+RUN uv sync --frozen --no-install-project --no-dev
+
+# Copy source code
+COPY src/ src/
+
+# Install the project
+RUN uv sync --frozen --no-dev
+
+# Run the worker
+CMD ["uv", "run", "python", "-m", "career_ladder.worker"]

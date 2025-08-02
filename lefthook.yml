@@ -1,0 +1,70 @@
+# Lefthook configuration
+# https://github.com/evilmartians/lefthook
+
+pre-commit:
+  parallel: true
+  piped: false
+  commands:
+    ruff-format-fix:
+      tags: [formatting, quick]
+      glob: "*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+      
+    ruff-lint-fix:
+      tags: [linting, quick]
+      glob: "*.py"
+      run: uv run ruff check --fix --unsafe-fixes {staged_files}
+      stage_fixed: true
+      
+    mypy:
+      tags: [typing]
+      glob: "*.py"
+      run: uv run mypy --no-error-summary {staged_files}
+      
+    pytest-fast:
+      tags: [testing]
+      glob: "{src,tests}/**/*.py"
+      run: |
+        # Only run if Python files changed
+        if [ -n "{staged_files}" ]; then
+          # Run tests in parallel with xdist if available
+          uv run pytest -n auto --tb=short -q || uv run pytest --tb=short -q
+        fi
+
+pre-push:
+  parallel: true
+  commands:
+    pytest-coverage:
+      tags: [testing]
+      priority: 1
+      run: uv run pytest --cov=career_ladder --cov-report=term-missing --cov-fail-under=80 -n auto || uv run pytest --cov=career_ladder --cov-report=term-missing --cov-fail-under=80
+      
+    mypy-strict:
+      tags: [typing]
+      priority: 2
+      run: uv run mypy src --strict
+      
+    ruff-check:
+      tags: [linting, formatting]
+      priority: 3
+      run: |
+        uv run ruff format --check src tests &&
+        uv run ruff check src tests
+
+commit-msg:
+  commands:
+    conventional:
+      run: .lefthook/commit-msg/conventional.sh {1}
+
+# Global settings
+skip_output:
+  - meta
+  - summary
+  - skipped
+
+# Environment variables
+rc: |
+  # Enable Python optimizations
+  export PYTHONDONTWRITEBYTECODE=1
+  export PYTHONUNBUFFERED=1
