@@ -1,0 +1,37 @@
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: career-ladder-worker
+    depends_on:
+      - temporal
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_NAMESPACE=default
+      - TASK_QUEUE=career-ladder-task-queue
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - LOG_FORMAT=json
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    restart: unless-stopped
+    networks:
+      - default
+
+  client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: career-ladder-client
+    depends_on:
+      - temporal
+      - worker
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_NAMESPACE=default
+      - TASK_QUEUE=career-ladder-task-queue
+      - LOG_FORMAT=console
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    stdin_open: true
+    tty: true
+    networks:
+      - default
